@@ -9,7 +9,7 @@ import requests
 import streamlit as st
 
 # =========================================================================
-# CONFIGURAÇÃO DA PÁGINA E CREDENCIAIS SUPABASE
+# CONFIGURAÇÃO DA PÁGINA E PALETA DSA SOLUÇÕES
 # =========================================================================
 st.set_page_config(
     page_title="DSA Soluções — Monitor de Nível de Diesel IoT",
@@ -17,6 +17,15 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+# Paleta DSA Soluções (ajuste aqui se quiser trocar algum tom exato da logo)
+COR_FUNDO       = "#0A1628"  # Azul-marinho profundo
+COR_CARD        = "#11223A"  # Azul-petróleo escuro para cartões
+COR_BORDA       = "#233B5D"  # Borda metálica sutil
+COR_PRIMARIA    = "#0EA5E9"  # Azul-tech DSA
+COR_DESTAQUE    = "#F59E0B"  # Âmbar/dourado industrial
+COR_TEXTO       = "#F8FAFC"  # Branco de alto contraste
+COR_TEXTO_SEC   = "#CBD5E1"  # Cinza-gelo legível
 
 
 def obter_segredo(chave: str, padrao: str) -> str:
@@ -35,42 +44,122 @@ FUSO_BR = timezone(timedelta(hours=-3))
 BETA_DIESEL = 0.00084  # Coeficiente de expansão térmica volumétrica do diesel (/°C)
 
 # =========================================================================
-# ESTILO SCADA DARK MODE (DSA SOLUÇÕES)
+# CSS DE ALTO CONTRASTE (BLINDADO PARA CELULAR E DESKTOP)
 # =========================================================================
 st.markdown(
-    """
+    f"""
     <style>
-    .stApp { background-color: #0b1120; color: #f1f5f9; }
-    section[data-testid="stSidebar"] { background-color: #0f172a; border-right: 1px solid #1e293b; }
-    .dsa-header {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-        border: 1px solid #334155;
+    /* Fundo global e cabeçalho */
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
+        background-color: {COR_FUNDO} !important;
+        color: {COR_TEXTO} !important;
+    }}
+    section[data-testid="stSidebar"] {{
+        background-color: #07101E !important;
+        border-right: 1px solid {COR_BORDA} !important;
+    }}
+
+    /* Garante contraste alto em todos os títulos, rótulos e textos nativos */
+    h1, h2, h3, h4, h5, h6,
+    .stMarkdown p, .stMarkdown li, .stCaption,
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label,
+    [data-testid="stMetricLabel"] p,
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricDelta"],
+    div[role="radiogroup"] label p {{
+        color: {COR_TEXTO} !important;
+    }}
+    [data-testid="stMetricLabel"] p, .stCaption {{
+        color: {COR_TEXTO_SEC} !important;
+    }}
+
+    /* Campos de entrada (data, número, multiselect) com fundo escuro e letra branca */
+    [data-baseweb="input"] > div,
+    [data-baseweb="select"] > div,
+    .stDateInput input,
+    .stNumberInput input {{
+        background-color: {COR_CARD} !important;
+        color: {COR_TEXTO} !important;
+        border: 1px solid {COR_BORDA} !important;
+        border-radius: 8px !important;
+    }}
+    .stNumberInput button {{
+        background-color: #1B3152 !important;
+        color: {COR_TEXTO} !important;
+        border-color: {COR_BORDA} !important;
+    }}
+
+    /* Abas (Tabs) */
+    button[data-baseweb="tab"] {{
+        color: {COR_TEXTO_SEC} !important;
+        background-color: transparent !important;
+    }}
+    button[data-baseweb="tab"][aria-selected="true"] {{
+        color: {COR_PRIMARIA} !important;
+        border-bottom-color: {COR_PRIMARIA} !important;
+        font-weight: 700 !important;
+    }}
+
+    /* Cabeçalho DSA Soluções */
+    .dsa-header {{
+        background: linear-gradient(135deg, #0D1E38 0%, #142C4F 100%);
+        border: 1px solid {COR_BORDA};
+        border-left: 5px solid {COR_PRIMARIA};
         border-radius: 14px;
-        padding: 18px 24px;
+        padding: 18px 22px;
         margin-bottom: 16px;
-    }
-    .dsa-title { font-size: 28px; font-weight: 800; color: #f8fafc; margin: 0; }
-    .dsa-sub { font-size: 13px; color: #94a3b8; margin-top: 4px; }
-    .kpi-card {
-        background: #111c33;
-        border: 1px solid #1e293b;
+    }}
+    .dsa-badge {{
+        display: inline-block;
+        background: rgba(14, 165, 233, 0.18);
+        color: #7DD3FC;
+        border: 1px solid {COR_PRIMARIA};
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+    }}
+    .dsa-title {{ font-size: 26px; font-weight: 800; color: {COR_TEXTO}; margin: 0; line-height: 1.2; }}
+    .dsa-sub {{ font-size: 13px; color: {COR_TEXTO_SEC}; margin-top: 6px; }}
+
+    /* Cartões KPI */
+    .kpi-card {{
+        background: {COR_CARD};
+        border: 1px solid {COR_BORDA};
+        border-top: 3px solid {COR_PRIMARIA};
         border-radius: 12px;
         padding: 14px 16px;
         margin-bottom: 10px;
-    }
-    .kpi-label { font-size: 12px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-value { font-size: 24px; font-weight: 800; color: #f8fafc; margin: 4px 0 2px; }
-    .kpi-delta { font-size: 12px; color: #38bdf8; }
-    .status-banner {
+    }}
+    .kpi-card-amber {{ border-top-color: {COR_DESTAQUE}; }}
+    .kpi-label {{ font-size: 11px; font-weight: 700; color: {COR_TEXTO_SEC}; text-transform: uppercase; letter-spacing: 0.06em; }}
+    .kpi-value {{ font-size: 25px; font-weight: 800; color: #FFFFFF; margin: 4px 0 3px; }}
+    .kpi-delta {{ font-size: 12px; color: #7DD3FC; font-weight: 500; }}
+
+    /* Banner de status */
+    .status-banner {{
         border-radius: 10px;
-        padding: 10px 16px;
+        padding: 12px 16px;
         font-weight: 600;
         font-size: 14px;
         margin-bottom: 14px;
-    }
-    .st-verde { background: rgba(16, 185, 129, 0.14); border: 1px solid #10b981; color: #6ee7b7; }
-    .st-amarelo { background: rgba(245, 158, 11, 0.14); border: 1px solid #f59e0b; color: #fcd34d; }
-    .st-vermelho { background: rgba(239, 68, 68, 0.16); border: 1px solid #ef4444; color: #fca5a5; }
+        line-height: 1.45;
+    }}
+    .st-verde {{ background: rgba(16, 185, 129, 0.16); border: 1px solid #10B981; color: #A7F3D0; }}
+    .st-amarelo {{ background: rgba(245, 158, 11, 0.18); border: 1px solid #F59E0B; color: #FDE68A; }}
+    .st-vermelho {{ background: rgba(239, 68, 68, 0.20); border: 1px solid #EF4444; color: #FECACA; }}
+
+    /* Cartão do Gêmeo Digital */
+    .twin-box {{
+        background: {COR_CARD};
+        border: 1px solid {COR_BORDA};
+        border-radius: 14px;
+        padding: 16px;
+    }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -126,6 +215,80 @@ def calcular_v20(volume_l: float, temp_c: float | None, beta: float = BETA_DIESE
     return volume_l * (1.0 - beta * (float(temp_c) - 20.0))
 
 
+def gerar_svg_gemeo_digital(
+    pct: float,
+    vol_l: float,
+    cap_l: float,
+    lamina_sensor_cm: float,
+    lamina_regua_cm: float,
+    temp_str: str,
+    bocal_cm: float,
+    cor_liquido: str,
+) -> str:
+    pct_clip = max(0.0, min(100.0, pct))
+    # Geometria do cilindro interno no SVG: y de 55 até 215 (altura útil = 160 px)
+    altura_liq = (pct_clip / 100.0) * 160.0
+    y_liq = 215.0 - altura_liq
+
+    return f"""
+    <div class="twin-box">
+      <svg viewBox="0 0 360 250" width="100%" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="clipTanque">
+            <rect x="30" y="55" width="300" height="160" rx="52" ry="52" />
+          </clipPath>
+          <linearGradient id="gradLiq" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="{cor_liquido}" stop-opacity="0.92"/>
+            <stop offset="100%" stop-color="{cor_liquido}" stop-opacity="0.55"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Pescoço / Bocal do sensor (12 cm) -->
+        <rect x="92" y="26" width="36" height="32" rx="4" fill="#1E3A5F" stroke="#7DD3FC" stroke-width="2"/>
+        <rect x="98" y="18" width="24" height="10" rx="3" fill="#0EA5E9"/>
+        <text x="136" y="36" fill="#7DD3FC" font-size="11" font-weight="700" font-family="sans-serif">
+          Sensor + DS18B20 (Bocal {bocal_cm:.1f} cm)
+        </text>
+        <text x="136" y="49" fill="#CBD5E1" font-size="10" font-family="sans-serif">
+          Temp.: {temp_str}
+        </text>
+
+        <!-- Corpo do tanque cilíndrico -->
+        <rect x="30" y="55" width="300" height="160" rx="52" ry="52" fill="#07101E" stroke="#64748B" stroke-width="3"/>
+
+        <!-- Diesel interno -->
+        <g clip-path="url(#clipTanque)">
+          <rect x="30" y="{y_liq:.1f}" width="300" height="{altura_liq + 4:.1f}" fill="url(#gradLiq)"/>
+          <line x1="30" y1="{y_liq:.1f}" x2="330" y2="{y_liq:.1f}" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.85"/>
+        </g>
+
+        <!-- Régua lateral de referência (25%, 50%, 75%) -->
+        <line x1="20" y1="95" x2="28" y2="95" stroke="#94A3B8" stroke-width="1.5"/>
+        <line x1="18" y1="135" x2="28" y2="135" stroke="#F8FAFC" stroke-width="2"/>
+        <line x1="20" y1="175" x2="28" y2="175" stroke="#94A3B8" stroke-width="1.5"/>
+        <text x="15" y="138" text-anchor="end" fill="#CBD5E1" font-size="9" font-family="sans-serif">50%</text>
+
+        <!-- Leitura central de alto contraste -->
+        <rect x="96" y="102" width="168" height="66" rx="10" fill="#0A1628" fill-opacity="0.82" stroke="#334155" stroke-width="1.2"/>
+        <text x="180" y="129" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800" font-family="sans-serif">
+          {vol_l:,.0f} L
+        </text>
+        <text x="180" y="150" text-anchor="middle" fill="#7DD3FC" font-size="13" font-weight="700" font-family="sans-serif">
+          {pct_clip:.1f}% de {cap_l:,.0f} L
+        </text>
+
+        <!-- Rodapé técnico -->
+        <text x="34" y="238" fill="#CBD5E1" font-size="11" font-weight="600" font-family="sans-serif">
+          Lâmina Sensor: {lamina_sensor_cm:.1f} cm
+        </text>
+        <text x="326" y="238" text-anchor="end" fill="#FDE68A" font-size="11" font-weight="700" font-family="sans-serif">
+          Régua (Visita): {lamina_regua_cm:.1f} cm
+        </text>
+      </svg>
+    </div>
+    """
+
+
 @st.cache_data(ttl=15)
 def carregar_leituras(limite: int = 2000) -> pd.DataFrame:
     url = f"{SUPABASE_URL}/rest/v1/leituras_nivel_agua?select=*&order=id.desc&limit={limite}"
@@ -166,10 +329,9 @@ def carregar_leituras(limite: int = 2000) -> pd.DataFrame:
         return pd.DataFrame()
 
 
-
 @st.cache_data(ttl=15)
 def carregar_abastecimentos(limite: int = 500) -> pd.DataFrame:
-    url = f"{SUPABASE_URL}/rest/v1/eventos_abastecimento?select=*&order=criado_em.desc&limit={limite}"
+    url = f"{SUPABASE_URL}/rest/v1/eventos_abastecimento?select=*&order=id.desc&limit={limite}"
     try:
         r = requests.get(url, headers=headers_supabase(), timeout=10)
         if r.status_code == 404:
@@ -179,7 +341,12 @@ def carregar_abastecimentos(limite: int = 500) -> pd.DataFrame:
         if not dados:
             return pd.DataFrame()
         df = pd.DataFrame(dados)
-        df["criado_em"] = pd.to_datetime(df["criado_em"], utc=True, errors="coerce").dt.tz_convert(FUSO_BR)
+        col_data = next(
+            (c for c in ["criado_em", "created_at", "data_hora", "timestamp"] if c in df.columns),
+            None,
+        )
+        if col_data:
+            df["criado_em"] = pd.to_datetime(df[col_data], utc=True, errors="coerce").dt.tz_convert(FUSO_BR)
         for col in [
             "volume_inicial_l",
             "volume_final_l",
@@ -218,7 +385,7 @@ def solicitar_inspecao_remota() -> bool:
 
 
 # =========================================================================
-# BARRA LATERAL (PARÂMETROS DO TANQUE E INCLINAÇÃO)
+# BARRA LATERAL (PARÂMETROS DO TANQUE — PESCOÇO PADRÃO 12,0 CM)
 # =========================================================================
 with st.sidebar:
     st.markdown("### ⛽ DSA Soluções")
@@ -226,14 +393,15 @@ with st.sidebar:
     st.divider()
 
     st.markdown("#### Parâmetros do Tanque")
-    modo_view = st.radio(
-        "Modo de acompanhamento",
-        ["Tanque Diesel (Gêmeo Digital)", "Bancada (Distância)"],
-        index=0,
-    )
     diametro_cm = st.number_input("Diâmetro interno (cm)", min_value=20.0, max_value=500.0, value=191.0, step=0.5)
     comprimento_cm = st.number_input("Comprimento do cilindro (cm)", min_value=50.0, max_value=2000.0, value=551.5, step=0.5)
-    altura_bocal_cm = st.number_input("Altura do bocal acima do tanque (cm)", min_value=0.0, max_value=150.0, value=0.0, step=0.5)
+    altura_bocal_cm = st.number_input(
+        "Altura do pescoço/bocal acima do tanque (cm)",
+        min_value=0.0,
+        max_value=150.0,
+        value=12.0,
+        step=0.1,
+    )
     beta_termico = st.number_input("Fator dilatação diesel (β /°C)", min_value=0.00010, max_value=0.00200, value=BETA_DIESEL, format="%.5f")
 
     st.divider()
@@ -244,7 +412,6 @@ with st.sidebar:
         max_value=50.0,
         value=8.5,
         step=0.1,
-        help="Positivo quando o sensor está mais baixo que o posto de visitação.",
     )
     dist_sensor_visita_cm = st.number_input(
         "Distância sensor ↔ ponto da régua (cm)",
@@ -280,10 +447,11 @@ controle = obter_controle_tanque()
 st.markdown(
     f"""
     <div class="dsa-header">
-        <div class="dsa-title">⛽ Monitor de Nível de Diesel — Gêmeo Digital IoT</div>
+        <div class="dsa-badge">DSA Soluções • Telemetria Industrial</div>
+        <div class="dsa-title">⛽ Monitor de Nível de Diesel — Gêmeo Digital</div>
         <div class="dsa-sub">
-            DSA Soluções • Ultrassom RCWL-1655 + Compensação Térmica DS18B20 + Correção de Inclinação ({desnivel_ref_cm:+.1f} cm) |
-            Cilindro Horizontal (Ø {diametro_cm:.1f} cm × {comprimento_cm:.1f} cm • {capacidade_total_l:,.0f} L)
+            Ultrassom RCWL-1655 + Compensação Térmica DS18B20 + Inclinação ({desnivel_ref_cm:+.1f} cm) + Pescoço ({altura_bocal_cm:.1f} cm) |
+            Ø {diametro_cm:.1f} cm × {comprimento_cm:.1f} cm • {capacidade_total_l:,.0f} L
         </div>
     </div>
     """,
@@ -296,7 +464,7 @@ with col_btn:
         df_antes = carregar_leituras(5)
         ultimo_id_antes = int(df_antes["id"].max()) if not df_antes.empty else 0
         if solicitar_inspecao_remota():
-            with st.spinner("Comando enviado ao ESP32! Aguardando leitura com compensação térmica..."):
+            with st.spinner("Comando enviado ao ESP32! Aguardando leitura com temperatura..."):
                 chegou = False
                 for _ in range(18):
                     time.sleep(1)
@@ -318,10 +486,10 @@ with col_btn:
 
 with col_ag:
     horarios_fmt = " • ".join([h.strip() for h in str(controle.get("horarios_agendados", "")).split(",") if h.strip()])
-    st.info(f"🕒 **Medições agendadas (Brasília + WhatsApp):** {horarios_fmt or 'Não configurado'}  |  🛡️ **Anti-vibração:** > 20s")
+    st.info(f"🕒 **Agendamentos (Brasília):** {horarios_fmt or 'Não configurado'}  |  🛡️ **Anti-vibração:** > 20s")
 
 # =========================================================================
-# CARREGAMENTO E RECÁLCULO COM INCLINAÇÃO E TEMPERATURA
+# CARREGAMENTO E RECÁLCULO
 # =========================================================================
 df_raw = carregar_leituras()
 df_abast = carregar_abastecimentos()
@@ -396,21 +564,24 @@ livre_l = max(0.0, capacidade_total_l - vol_atual)
 temp_atual = ult["temperatura_c"]
 v20_atual = ult["volume_20c_calc"]
 desvio_atual = (vol_atual - v20_atual) if pd.notna(v20_atual) else None
+temp_str = f"{temp_atual:.1f} °C" if pd.notna(temp_atual) else "-- °C"
 
 if pct_atual >= gatilho_verde:
-    classe_st, cor_sem, txt_sem = "st-verde", "🟢", "Nível Normal"
+    classe_st, cor_sem, txt_sem, cor_liq = "st-verde", "🟢", "Nível Normal", "#10B981"
 elif pct_atual >= gatilho_amarelo:
-    classe_st, cor_sem, txt_sem = "st-amarelo", "🟡", "Nível de Atenção — Programar Compra"
+    classe_st, cor_sem, txt_sem, cor_liq = "st-amarelo", "🟡", "Nível de Atenção — Programar Compra", "#F59E0B"
 else:
-    classe_st, cor_sem, txt_sem = "st-vermelho", "🔴", "Nível Crítico — Abastecimento Urgente"
+    classe_st, cor_sem, txt_sem, cor_liq = "st-vermelho", "🔴", "Nível Crítico — Abastecimento Urgente", "#EF4444"
 
 ultima_hora_txt = ult["criado_em"].strftime("%d/%m/%Y %H:%M:%S")
+hora_curta_txt = ult["criado_em"].strftime("%d/%m %H:%M:%S")
 st.markdown(
     f"""
     <div class="status-banner {classe_st}">
         {cor_sem} {txt_sem}: {vol_atual:,.0f} L ({pct_atual:.1f}%) — Espaço livre: {livre_l:,.0f} L
+        &nbsp;|&nbsp; 🌡️ Temp.: {temp_str}
         &nbsp;|&nbsp; Régua (Visita): {ult['lamina_visita_cm']:.1f} cm
-        &nbsp;|&nbsp; Última leitura: {ultima_hora_txt} ({ult['origem']})
+        &nbsp;|&nbsp; Captura: {ultima_hora_txt} ({ult['origem']})
     </div>
     """,
     unsafe_allow_html=True,
@@ -438,17 +609,16 @@ with k2:
         unsafe_allow_html=True,
     )
 with k3:
-    temp_str = f"{temp_atual:.1f} °C" if pd.notna(temp_atual) else "-- °C"
     vel_str = (
-        f"Som: {ult['velocidade_som_ms']:.1f} m/s"
+        f"Som {ult['velocidade_som_ms']:.1f} m/s"
         if pd.notna(ult["velocidade_som_ms"])
-        else (f"Som est.: {331.3 + 0.606 * temp_atual:.1f} m/s" if pd.notna(temp_atual) else "Compensação pendente")
+        else (f"Som {331.3 + 0.606 * temp_atual:.1f} m/s" if pd.notna(temp_atual) else "Aguardando DS18B20")
     )
     st.markdown(
-        f"""<div class="kpi-card">
-            <div class="kpi-label">Temperatura no Tanque</div>
+        f"""<div class="kpi-card kpi-card-amber">
+            <div class="kpi-label">Temperatura na Leitura</div>
             <div class="kpi-value">{temp_str}</div>
-            <div class="kpi-delta">{vel_str}</div>
+            <div class="kpi-delta">Em {hora_curta_txt} • {vel_str}</div>
         </div>""",
         unsafe_allow_html=True,
     )
@@ -464,13 +634,13 @@ with k4:
 with k5:
     df_abast_filt = (
         df_abast[(df_abast["criado_em"].dt.date >= d_ini) & (df_abast["criado_em"].dt.date <= d_fim)]
-        if not df_abast.empty
+        if not df_abast.empty and "criado_em" in df_abast.columns
         else pd.DataFrame()
     )
     qtd_abast = len(df_abast_filt)
     tot_mov = df_abast_filt["volume_movimentado_l"].abs().sum() if not df_abast_filt.empty else 0.0
     st.markdown(
-        f"""<div class="kpi-card">
+        f"""<div class="kpi-card kpi-card-amber">
             <div class="kpi-label">Abastecimentos (> 20s)</div>
             <div class="kpi-value">{qtd_abast}</div>
             <div class="kpi-delta">Movimentado: {tot_mov:,.0f} L</div>
@@ -479,34 +649,25 @@ with k5:
     )
 
 # =========================================================================
-# GÊMEO DIGITAL E EVOLUÇÃO VOLUME × TEMPERATURA
+# GÊMEO DIGITAL (SVG DO TANQUE) E EVOLUÇÃO VOLUME × TEMPERATURA
 # =========================================================================
-c_left, c_right = st.columns([1.0, 2.0])
+c_left, c_right = st.columns([1.05, 1.95])
 
 with c_left:
     st.markdown("#### 🛢️ Gêmeo Digital do Tanque")
-    fig_gauge = go.Figure(
-        go.Indicator(
-            mode="gauge+number",
-            value=pct_atual if modo_view.startswith("Tanque") else float(ult["distancia_cm"]),
-            number={"suffix": "%" if modo_view.startswith("Tanque") else " cm"},
-            title={"text": "Preenchimento Atual" if modo_view.startswith("Tanque") else "Distância Sensor (Bancada)"},
-            gauge={
-                "axis": {"range": [0, 100 if modo_view.startswith("Tanque") else 400]},
-                "bar": {"color": "#10b981" if pct_atual >= gatilho_verde else ("#f59e0b" if pct_atual >= gatilho_amarelo else "#ef4444")},
-                "bgcolor": "#0f172a",
-                "steps": [
-                    {"range": [0, gatilho_amarelo], "color": "rgba(239,68,68,0.22)"},
-                    {"range": [gatilho_amarelo, gatilho_verde], "color": "rgba(245,158,11,0.22)"},
-                    {"range": [gatilho_verde, 100], "color": "rgba(16,185,129,0.18)"},
-                ]
-                if modo_view.startswith("Tanque")
-                else [],
-            },
-        )
+    st.markdown(
+        gerar_svg_gemeo_digital(
+            pct=pct_atual,
+            vol_l=vol_atual,
+            cap_l=capacidade_total_l,
+            lamina_sensor_cm=float(ult["altura_calc_cm"]),
+            lamina_regua_cm=float(ult["lamina_visita_cm"]),
+            temp_str=temp_str,
+            bocal_cm=altura_bocal_cm,
+            cor_liquido=cor_liq,
+        ),
+        unsafe_allow_html=True,
     )
-    fig_gauge.update_layout(height=320, margin=dict(l=15, r=15, t=40, b=10), paper_bgcolor="#111c33", font={"color": "#f8fafc"})
-    st.plotly_chart(fig_gauge, use_container_width=True)
 
 with c_right:
     st.markdown("#### 📈 Evolução: Volume Corrigido × Volume 20 °C × Temperatura")
@@ -517,7 +678,8 @@ with c_right:
             y=df_filt["volume_calc_l"],
             name="Volume Real (L)",
             mode="lines+markers",
-            line=dict(color="#38bdf8", width=2.5),
+            line=dict(color=COR_PRIMARIA, width=2.5),
+            hovertemplate="%{y:,.1f} L",
         )
     )
     if df_filt["volume_20c_calc"].notna().any():
@@ -525,9 +687,10 @@ with c_right:
             go.Scatter(
                 x=df_filt["criado_em"],
                 y=df_filt["volume_20c_calc"],
-                name="Volume Corrigido 20 °C (L)",
+                name="Volume 20 °C (L)",
                 mode="lines",
-                line=dict(color="#10b981", width=2, dash="dash"),
+                line=dict(color="#10B981", width=2, dash="dash"),
+                hovertemplate="%{y:,.1f} L",
             )
         )
     if df_filt["temperatura_c"].notna().any():
@@ -538,19 +701,21 @@ with c_right:
                 name="Temperatura (°C)",
                 mode="lines+markers",
                 yaxis="y2",
-                line=dict(color="#f97316", width=2),
+                line=dict(color=COR_DESTAQUE, width=2),
+                hovertemplate="%{y:.1f} °C",
             )
         )
     fig_ts.update_layout(
-        height=320,
-        paper_bgcolor="#111c33",
-        plot_bgcolor="#0f172a",
-        font={"color": "#f8fafc"},
+        height=330,
+        hovermode="x unified",
+        paper_bgcolor=COR_CARD,
+        plot_bgcolor=COR_FUNDO,
+        font={"color": COR_TEXTO},
         margin=dict(l=10, r=10, t=20, b=10),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-        yaxis=dict(title="Volume (L)", gridcolor="#1e293b"),
+        yaxis=dict(title="Volume (L)", gridcolor=COR_BORDA),
         yaxis2=dict(title="Temperatura (°C)", overlaying="y", side="right", showgrid=False),
-        xaxis=dict(gridcolor="#1e293b"),
+        xaxis=dict(gridcolor=COR_BORDA),
     )
     st.plotly_chart(fig_ts, use_container_width=True)
 
@@ -563,10 +728,7 @@ st.markdown("### 🌡️ Mapa de Calor — Variação de Temperatura × Nível d
 df_temp = df_filt[df_filt["temperatura_c"].notna()].copy()
 
 if df_temp.empty:
-    st.info(
-        "Os registros atuais ainda não possuem dados do sensor **DS18B20** (`temperatura_c` vazia). "
-        "Assim que o ESP32 atualizado enviar as primeiras leituras com temperatura, o mapa de calor será preenchido automaticamente."
-    )
+    st.info("Aguardando leituras com temperatura do DS18B20 para preencher o mapa de calor.")
 else:
     tab_hm1, tab_hm2, tab_hm3 = st.tabs(
         [
@@ -577,8 +739,8 @@ else:
     )
 
     with tab_hm1:
-        n_bins = min(8, max(3, int(df_temp["temperatura_c"].nunique())))
-        df_temp["faixa_temp"] = pd.cut(df_temp["temperatura_c"], bins=n_bins, precision=1)
+        n_bins = min(8, max(2, int(df_temp["temperatura_c"].nunique())))
+        df_temp["faixa_temp"] = pd.cut(df_temp["temperatura_c"], bins=n_bins, precision=1, duplicates="drop")
         df_temp["faixa_nivel"] = pd.cut(
             df_temp["percentual_calc"],
             bins=[0, 20, 40, 60, 80, 100],
@@ -620,14 +782,13 @@ else:
                 texttemplate="%{text}",
                 colorscale="Turbo",
                 colorbar=dict(title="Oscilação Média (L)"),
-                hovertemplate="Nível: %{x}<br>Temperatura: %{y}<br>Oscilação Média: %{z:.1f} L<extra></extra>",
             )
         )
         fig_hm1.update_layout(
             height=380,
-            paper_bgcolor="#111c33",
-            plot_bgcolor="#0f172a",
-            font={"color": "#f8fafc"},
+            paper_bgcolor=COR_CARD,
+            plot_bgcolor=COR_FUNDO,
+            font={"color": COR_TEXTO},
             xaxis_title="Faixa de Nível do Tanque (%)",
             yaxis_title="Faixa de Temperatura (°C)",
             margin=dict(l=15, r=15, t=20, b=15),
@@ -662,9 +823,9 @@ else:
         )
         fig_hm2.update_layout(
             height=360,
-            paper_bgcolor="#111c33",
-            plot_bgcolor="#0f172a",
-            font={"color": "#f8fafc"},
+            paper_bgcolor=COR_CARD,
+            plot_bgcolor=COR_FUNDO,
+            font={"color": COR_TEXTO},
             xaxis_title="Hora do Dia (Brasília)",
             yaxis_title="Data",
             margin=dict(l=15, r=15, t=20, b=15),
@@ -688,12 +849,12 @@ else:
                 hovertemplate="Data: %{text}<br>Temp: %{x:.1f} °C<br>Desvio (Vreal - V20): %{y:+.1f} L<extra></extra>",
             )
         )
-        fig_sc.add_hline(y=0, line_dash="dash", line_color="#94a3b8")
+        fig_sc.add_hline(y=0, line_dash="dash", line_color="#94A3B8")
         fig_sc.update_layout(
             height=360,
-            paper_bgcolor="#111c33",
-            plot_bgcolor="#0f172a",
-            font={"color": "#f8fafc"},
+            paper_bgcolor=COR_CARD,
+            plot_bgcolor=COR_FUNDO,
+            font={"color": COR_TEXTO},
             xaxis_title="Temperatura Interna (°C)",
             yaxis_title="Desvio Térmico: Volume Real − Volume 20 °C (L)",
             margin=dict(l=15, r=15, t=20, b=15),
@@ -701,7 +862,7 @@ else:
         st.plotly_chart(fig_sc, use_container_width=True)
 
 # =========================================================================
-# PAINEL DE ABASTECIMENTOS CONFIRMADOS (ANTI-VIBRAÇÃO > 20 SEGUNDOS)
+# PAINEL DE ABASTECIMENTOS CONFIRMADOS (> 20 SEGUNDOS)
 # =========================================================================
 st.divider()
 st.markdown("### 🚛 Registro de Abastecimentos Confirmados (Variação Sustentada > 20s)")
@@ -724,16 +885,16 @@ else:
         data=go.Bar(
             x=df_abast_filt["criado_em"].dt.strftime("%d/%m %H:%M"),
             y=df_abast_filt["volume_movimentado_l"],
-            marker_color=["#ef4444" if v < 0 else "#10b981" for v in df_abast_filt["volume_movimentado_l"]],
+            marker_color=["#EF4444" if v < 0 else "#10B981" for v in df_abast_filt["volume_movimentado_l"]],
             text=[f"{v:+.0f} L" for v in df_abast_filt["volume_movimentado_l"]],
             textposition="outside",
         )
     )
     fig_ab.update_layout(
         height=280,
-        paper_bgcolor="#111c33",
-        plot_bgcolor="#0f172a",
-        font={"color": "#f8fafc"},
+        paper_bgcolor=COR_CARD,
+        plot_bgcolor=COR_FUNDO,
+        font={"color": COR_TEXTO},
         yaxis_title="Litros Movimentados (+ Entrada / - Saída)",
         margin=dict(l=15, r=15, t=25, b=15),
     )
@@ -765,35 +926,40 @@ else:
 # =========================================================================
 # HISTÓRICO DETALHADO DE TELEMETRIA
 # =========================================================================
-with st.expander("📋 Ver Tabela Completa de Telemetria (Leituras)"):
-    tabela_show = df_filt[
-        [
-            "criado_em",
-            "origem",
-            "distancia_cm",
-            "altura_calc_cm",
-            "lamina_visita_cm",
-            "volume_calc_l",
-            "volume_20c_calc",
-            "percentual_calc",
-            "temperatura_c",
-        ]
-    ].sort_values("criado_em", ascending=False)
-    tabela_show.columns = [
-        "Data/Hora (BR)",
-        "Origem",
-        "Distância (cm)",
-        "Lâmina Sensor (cm)",
-        "Lâmina Régua (cm)",
-        "Volume Real (L)",
-        "Volume 20°C (L)",
-        "Nível (%)",
-        "Temperatura (°C)",
+st.divider()
+st.markdown("### 📋 Histórico de Leituras (Data/Hora × Nível × Temperatura no Momento)")
+
+tabela_show = df_filt[
+    [
+        "criado_em",
+        "origem",
+        "temperatura_c",
+        "distancia_cm",
+        "altura_calc_cm",
+        "lamina_visita_cm",
+        "volume_calc_l",
+        "volume_20c_calc",
+        "percentual_calc",
     ]
-    st.dataframe(tabela_show, use_container_width=True, hide_index=True)
-    st.download_button(
-        "⬇️ Exportar Leituras (CSV)",
-        data=tabela_show.to_csv(index=False).encode("utf-8-sig"),
-        file_name=f"telemetria_diesel_{d_ini}_{d_fim}.csv",
-        mime="text/csv",
-    )
+].sort_values("criado_em", ascending=False).copy()
+
+tabela_show["criado_em"] = tabela_show["criado_em"].dt.strftime("%d/%m/%Y %H:%M:%S")
+tabela_show.columns = [
+    "Data/Hora (BR)",
+    "Origem",
+    "Temperatura (°C)",
+    "Distância (cm)",
+    "Lâmina Sensor (cm)",
+    "Lâmina Régua (cm)",
+    "Volume Real (L)",
+    "Volume 20°C (L)",
+    "Nível (%)",
+]
+
+st.dataframe(tabela_show, use_container_width=True, hide_index=True)
+st.download_button(
+    "⬇️ Exportar Leituras (CSV)",
+    data=tabela_show.to_csv(index=False).encode("utf-8-sig"),
+    file_name=f"telemetria_diesel_{d_ini}_{d_fim}.csv",
+    mime="text/csv",
+)
