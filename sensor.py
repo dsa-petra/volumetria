@@ -361,7 +361,7 @@ def solicitar_inspecao_remota() -> bool:
 
 
 # =========================================================================
-# BARRA LATERAL (PARÂMETROS DO TANQUE — PESCOÇO PADRÃO 7,0 CM)
+# BARRA LATERAL (PARÂMETROS DO TANQUE — PESCOÇO PADRÃO 8,0 CM)
 # =========================================================================
 with st.sidebar:
     st.markdown("### ⛽ DSA Soluções")
@@ -375,7 +375,7 @@ with st.sidebar:
         "Altura do pescoço/bocal acima do tanque (cm)",
         min_value=0.0,
         max_value=150.0,
-        value=7.0,
+        value=8.0,
         step=0.1,
     )
     beta_termico = st.number_input("Fator dilatação diesel (β /°C)", min_value=0.00010, max_value=0.00200, value=BETA_DIESEL, format="%.5f")
