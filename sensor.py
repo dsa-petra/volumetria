@@ -226,22 +226,44 @@ def gerar_svg_gemeo_digital(
     cor_liquido: str,
 ) -> str:
     pct_clip = max(0.0, min(100.0, pct))
-    # Geometria do cilindro interno no SVG: y de 55 até 215 (altura útil = 160 px)
     altura_liq = (pct_clip / 100.0) * 160.0
     y_liq = 215.0 - altura_liq
 
-    return f"""
-    <div class="twin-box">
-      <svg viewBox="0 0 360 250" width="100%" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <clipPath id="clipTanque">
-            <rect x="30" y="55" width="300" height="160" rx="52" ry="52" />
-          </clipPath>
-          <linearGradient id="gradLiq" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="{cor_liquido}" stop-opacity="0.92"/>
-            <stop offset="100%" stop-color="{cor_liquido}" stop-opacity="0.55"/>
-          </linearGradient>
-        </defs>
+    html = f"""
+<div class="twin-box">
+<svg viewBox="0 0 360 250" width="100%" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<clipPath id="clipTanque">
+<rect x="30" y="55" width="300" height="160" rx="52" ry="52" />
+</clipPath>
+<linearGradient id="gradLiq" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0%" stop-color="{cor_liquido}" stop-opacity="0.92"/>
+<stop offset="100%" stop-color="{cor_liquido}" stop-opacity="0.55"/>
+</linearGradient>
+</defs>
+<rect x="92" y="26" width="36" height="32" rx="4" fill="#1E3A5F" stroke="#7DD3FC" stroke-width="2"/>
+<rect x="98" y="18" width="24" height="10" rx="3" fill="#0EA5E9"/>
+<text x="136" y="36" fill="#7DD3FC" font-size="11" font-weight="700" font-family="sans-serif">Sensor + DS18B20 (Bocal {bocal_cm:.1f} cm)</text>
+<text x="136" y="49" fill="#CBD5E1" font-size="10" font-family="sans-serif">Temp.: {temp_str}</text>
+<rect x="30" y="55" width="300" height="160" rx="52" ry="52" fill="#07101E" stroke="#64748B" stroke-width="3"/>
+<g clip-path="url(#clipTanque)">
+<rect x="30" y="{y_liq:.1f}" width="300" height="{altura_liq + 4:.1f}" fill="url(#gradLiq)"/>
+<line x1="30" y1="{y_liq:.1f}" x2="330" y2="{y_liq:.1f}" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.85"/>
+</g>
+<line x1="20" y1="95" x2="28" y2="95" stroke="#94A3B8" stroke-width="1.5"/>
+<line x1="18" y1="135" x2="28" y2="135" stroke="#F8FAFC" stroke-width="2"/>
+<line x1="20" y1="175" x2="28" y2="175" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="15" y="138" text-anchor="end" fill="#CBD5E1" font-size="9" font-family="sans-serif">50%</text>
+<rect x="96" y="102" width="168" height="66" rx="10" fill="#0A1628" fill-opacity="0.82" stroke="#334155" stroke-width="1.2"/>
+<text x="180" y="129" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800" font-family="sans-serif">{vol_l:,.0f} L</text>
+<text x="180" y="150" text-anchor="middle" fill="#7DD3FC" font-size="13" font-weight="700" font-family="sans-serif">{pct_clip:.1f}% de {cap_l:,.0f} L</text>
+<text x="34" y="238" fill="#CBD5E1" font-size="11" font-weight="600" font-family="sans-serif">Lâmina Sensor: {lamina_sensor_cm:.1f} cm</text>
+<text x="326" y="238" text-anchor="end" fill="#FDE68A" font-size="11" font-weight="700" font-family="sans-serif">Régua (Visita): {lamina_regua_cm:.1f} cm</text>
+</svg>
+</div>
+"""
+    return "".join(line.strip() for line in html.splitlines())
+
 
         <!-- Pescoço / Bocal do sensor (12 cm) -->
         <rect x="92" y="26" width="36" height="32" rx="4" fill="#1E3A5F" stroke="#7DD3FC" stroke-width="2"/>
