@@ -128,7 +128,7 @@ def calcular_v20(volume_l: float, temp_c: float | None, beta: float = BETA_DIESE
 
 @st.cache_data(ttl=15)
 def carregar_leituras(limite: int = 2000) -> pd.DataFrame:
-    url = f"{SUPABASE_URL}/rest/v1/leituras_nivel_agua?select=*&order=criado_em.desc&limit={limite}"
+    url = f"{SUPABASE_URL}/rest/v1/leituras_nivel_agua?select=*&order=id.desc&limit={limite}"
     try:
         r = requests.get(url, headers=headers_supabase(), timeout=10)
         r.raise_for_status()
@@ -136,7 +136,16 @@ def carregar_leituras(limite: int = 2000) -> pd.DataFrame:
         if not dados:
             return pd.DataFrame()
         df = pd.DataFrame(dados)
-        df["criado_em"] = pd.to_datetime(df["criado_em"], utc=True, errors="coerce").dt.tz_convert(FUSO_BR)
+
+        col_data = next(
+            (c for c in ["criado_em", "created_at", "data_hora", "timestamp"] if c in df.columns),
+            None,
+        )
+        if col_data is None:
+            st.error(f"Coluna de data não encontrada em leituras_nivel_agua. Colunas atuais: {list(df.columns)}")
+            return pd.DataFrame()
+
+        df["criado_em"] = pd.to_datetime(df[col_data], utc=True, errors="coerce").dt.tz_convert(FUSO_BR)
         for col in [
             "distancia_cm",
             "nivel_agua_cm",
@@ -155,6 +164,7 @@ def carregar_leituras(limite: int = 2000) -> pd.DataFrame:
     except Exception as e:
         st.error(f"Erro ao carregar leituras do Supabase: {e}")
         return pd.DataFrame()
+
 
 
 @st.cache_data(ttl=15)
